@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finanzas Iván</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icon-192.png" type="image/png">
+<style>
+  body {
+    background-color: #000;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background-color: #111;
+    padding: 10px;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th, td {
+    padding: 8px;
+    text-align: left;
+    border-bottom: 1px solid #444;
+  }
+  .ingreso {color: #00ff00;}
+  .gasto {color: #ff0000;}
+  button {
+    background-color: #fff;
+    color: #000;
+    padding: 10px;
+    border: none;
+    margin: 5px;
+    cursor: pointer;
+    border-radius: 5px;
+  }
+  button:hover {
+    background-color: #ddd;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Finanzas Iván</h1>
+</header>
+<main>
+  <h2>Agregar Transacción</h2>
+  <form id="formTransaccion">
+    Fecha: <input type="date" id="fecha" required><br>
+    Descripción: <input type="text" id="descripcion" required><br>
+    Categoría: <input type="text" id="categoria" required><br>
+    Monto: <input type="number" id="monto" required><br>
+    Tipo: 
+    <select id="tipo">
+      <option value="ingreso">Ingreso</option>
+      <option value="gasto">Gasto</option>
+    </select><br>
+    <button type="submit">Agregar</button>
+  </form>
+  <h2>Transacciones</h2>
+  <table id="tablaTransacciones">
+    <thead>
+      <tr>
+        <th>Fecha</th>
+        <th>Descripción</th>
+        <th>Categoría</th>
+        <th>Monto</th>
+        <th>Tipo</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <button id="finalizarReporte">Finalizar Reporte Actual</button>
+  <button id="vaciarTabla">Vaciar Tabla</button>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<script>
+let transacciones = JSON.parse(localStorage.getItem('transacciones')||'[]');
+
+function renderTransacciones(){
+  const tbody=document.querySelector('#tablaTransacciones tbody');
+  tbody.innerHTML='';
+  transacciones.forEach((t,index)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `
+      <td>${t.fecha}</td>
+      <td>${t.descripcion}</td>
+      <td>${t.categoria}</td>
+      <td class="${t.tipo}">${t.monto}</td>
+      <td>${t.tipo}</td>
+      <td style="text-align:center;">
+        <button onclick="eliminarTransaccion(${index})" title="Eliminar">🗑️</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+renderTransacciones();
+
+document.getElementById('formTransaccion').addEventListener('submit',function(e){
+  e.preventDefault();
+  const t={
+    fecha:fecha.value,
+    descripcion:descripcion.value,
+    categoria:categoria.value,
+    monto:parseFloat(monto.value),
+    tipo:tipo.value
+  };
+  transacciones.push(t);
+  localStorage.setItem('transacciones',JSON.stringify(transacciones));
+  renderTransacciones();
+  this.reset();
+});
+
+document.getElementById('finalizarReporte').addEventListener('click',function(){
+  // Exportar a Excel
+  const ws_data = [['Fecha','Descripción','Categoría','Monto','Tipo']];
+  transacciones.forEach(t=>{
+    ws_data.push([t.fecha,t.descripcion,t.categoria,t.monto,t.tipo]);
+  });
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(ws_data);
+  XLSX.utils.book_append_sheet(wb, ws, "Reporte");
+  XLSX.writeFile(wb, "Reporte_Finanzas_Ivan.xlsx");
+});
+
+// Vaciar tabla
+document.getElementById('vaciarTabla').addEventListener('click',function(){
+  if(confirm("¿Seguro que quieres vaciar todas las transacciones?")){
+    transacciones=[];
+    localStorage.setItem('transacciones',JSON.stringify(transacciones));
+    renderTransacciones();
+  }
+});
+
+// Eliminar individual
+function eliminarTransaccion(index){
+  if(confirm("¿Seguro que quieres eliminar esta transacción?")){
+    transacciones.splice(index,1);
+    localStorage.setItem('transacciones',JSON.stringify(transacciones));
+    renderTransacciones();
+  }
+}
+
+// registrar service worker si existe
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('service-worker.js');
+}
+</script>
+</body>
+</html>
